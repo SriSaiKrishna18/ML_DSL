@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML-DSL Compiler GUI - Connected Mode</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            color: #2d3748;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #718096;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        
+        .status-connected {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .status-disconnected {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .panel-header h2 {
+            color: #2d3748;
+            font-size: 20px;
+        }
+        
+        #compile-btn {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        #compile-btn:hover:not(:disabled) {
+            background: #3182ce;
+            transform: translateY(-1px);
+        }
+        
+        #compile-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+        }
+        
+        textarea, pre {
+            width: 100%;
+            height: 400px;
+            padding: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            resize: none;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+        
+        pre {
+            background: #1a202c;
+            color: #e2e8f0;
+            overflow: auto;
+        }
+        
+        .phases-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .phase-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        
+        .phase-tab {
+            padding: 10px 20px;
+            border: none;
+            background: #edf2f7;
+            color: #4a5568;
+            border-radius: 5px;
+            cursor: pointer;
+            white-space: nowrap;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .phase-tab:hover {
+            background: #e2e8f0;
+        }
+        
+        .phase-tab.active {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .phase-content {
+            display: none;
+        }
+        
+        .phase-content.active {
+            display: block;
+        }
+        
+        .summary-box {
+            background: #ebf8ff;
+            border-left: 4px solid #4299e1;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        
+        .summary-box h3 {
+            color: #2c5282;
+            margin-bottom: 5px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        table thead {
+            background: #f7fafc;
+        }
+        
+        table th, table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        table tr:hover {
+            background: #f7fafc;
+        }
+        
+        .token-type {
+            background: #bee3f8;
+            color: #2c5282;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-family: monospace;
+            font-size: 11px;
+        }
+        
+        .error-box {
+            background: #fed7d7;
+            border-left: 4px solid #fc8181;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            color: #742a2a;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+        
+        .spinner {
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #4299e1;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🚀 ML-DSL Compiler</h1>
+            <p>Connected to actual C compiler using Flask backend</p>
+            <span id="status-badge" class="status-badge status-disconnected">Checking connection...</span>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Input Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>📝 DSL Input</h2>
+                    <button id="compile-btn" onclick="compileCode()">▶ Compile with C</button>
+                </div>
+                <textarea id="dsl-input" placeholder="Enter your ML-DSL code here...">dataset "data.csv";
+model decision_tree;
+train;
+evaluate accuracy;
+deploy "my_model";</textarea>
+            </div>
+
+            <!-- Output Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>✅ Python Output (from C Compiler)</h2>
+                </div>
+                <pre id="python-output">// Click "Compile with C" to generate code...</pre>
+            </div>
+        </div>
+
+        <!-- Compiler Output Panel -->
+        <div class="phases-panel">
+            <h2 style="margin-bottom: 15px; color: #2d3748;">📊 Compiler Output</h2>
+            
+            <div class="phase-tabs">
+                <button class="phase-tab active" onclick="showPhase('output')">Terminal Output</button>
+                <button class="phase-tab" onclick="showPhase('semantic')">Symbol Table</button>
+                <button class="phase-tab" onclick="showPhase('ir')">IR Code</button>
+                <button class="phase-tab" onclick="showPhase('files')">Generated Files</button>
+            </div>
+
+            <!-- Terminal Output -->
+            <div id="phase-output" class="phase-content active">
+                <div class="summary-box">
+                    <h3>Compiler Terminal Output</h3>
+                    <p>Raw output from the C compiler showing all compilation phases</p>
+                </div>
+                <pre id="compiler-output" style="background: #1a202c; color: #e2e8f0; padding: 15px; border-radius: 5px; max-height: 500px; overflow: auto;">Waiting for compilation...</pre>
+            </div>
+
+            <!-- Symbol Table -->
+            <div id="phase-semantic" class="phase-content">
+                <div class="summary-box">
+                    <h3>Symbol Table (from C compiler)</h3>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="symbol-table">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Type</th>
+                                <th>Line</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="3" style="text-align: center; color: #718096;">Compile code to see symbols</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- IR Code -->
+            <div id="phase-ir" class="phase-content">
+                <div class="summary-box">
+                    <h3>Intermediate Representation (from C compiler)</h3>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="ir-table">
+                        <thead>
+                            <tr>
+                                <th>Line</th>
+                                <th>Opcode</th>
+                                <th>Arg1</th>
+                                <th>Arg2</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="5" style="text-align: center; color: #718096;">Compile code to see IR</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Generated Files -->
+            <div id="phase-files" class="phase-content">
+                <div class="summary-box">
+                    <h3>Additional Generated Files</h3>
+                </div>
+                <div id="files-content">
+                    <p style="color: #718096; text-align: center; padding: 20px;">Compile code to see generated files</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+        let isConnected = false;
+
+        // Check backend connection on load
+        async function checkConnection() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                
+                const badge = document.getElementById('status-badge');
+                if (data.status === 'ok') {
+                    badge.textContent = '✓ Connected to C Compiler';
+                    badge.className = 'status-badge status-connected';
+                    isConnected = true;
+                } else {
+                    badge.textContent = '✗ Compiler Not Built';
+                    badge.className = 'status-badge status-disconnected';
+                    isConnected = false;
+                }
+            } catch (error) {
+                const badge = document.getElementById('status-badge');
+                badge.textContent = '✗ Backend Not Running';
+                badge.className = 'status-badge status-disconnected';
+                isConnected = false;
+            }
+        }
+
+        // Phase switching
+        function showPhase(phaseName) {
+            document.querySelectorAll('.phase-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.phase-tab').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('phase-' + phaseName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Main compile function
+        async function compileCode() {
+            if (!isConnected) {
+                alert('Backend server is not running!\n\nPlease start the server:\n  python3 app.py');
+                return;
+            }
+
+            const dslCode = document.getElementById('dsl-input').value;
+            const btn = document.getElementById('compile-btn');
+            const outputPre = document.getElementById('python-output');
+            const compilerOutput = document.getElementById('compiler-output');
+            
+            // Show loading state
+            btn.disabled = true;
+            btn.textContent = '⏳ Compiling with C...';
+            outputPre.textContent = '// Compiling...';
+            compilerOutput.innerHTML = '<div class="loading"><div class="spinner"></div><p>Running C compiler...</p></div>';
+            
+            try {
+                const response = await fetch(`${API_URL}/compile`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ code: dslCode })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Show generated Python code
+                    outputPre.textContent = result.python_code;
+                    
+                    // Show compiler terminal output
+                    compilerOutput.textContent = result.compiler_output;
+                    
+                    // Update symbol table
+                    updateSymbolTable(result.phases.semantic.symbols);
+                    
+                    // Update IR table
+                    updateIRTable(result.phases.ir.instructions);
+                    
+                    // Update files section
+                    updateFilesSection(result);
+                    
+                } else {
+                    // Show errors
+                    outputPre.textContent = '// Compilation failed\n\n' + result.compiler_errors;
+                    compilerOutput.innerHTML = `<div class="error-box">
+                        <h3>Compilation Failed</h3>
+                        <pre style="background: transparent; color: inherit; padding: 0; margin-top: 10px;">${result.compiler_errors || result.compiler_output}</pre>
+                    </div>`;
+                }
+                
+            } catch (error) {
+                outputPre.textContent = '// Error connecting to backend\n\n' + error.message;
+                compilerOutput.innerHTML = `<div class="error-box">
+                    <h3>Backend Connection Error</h3>
+                    <p>${error.message}</p>
+                    <p style="margin-top: 10px;">Make sure the Flask server is running: <code>python3 app.py</code></p>
+                </div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '▶ Compile with C';
+            }
+        }
+
+        function updateSymbolTable(symbols) {
+            const tbody = document.querySelector('#symbol-table tbody');
+            tbody.innerHTML = '';
+            
+            if (symbols.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #718096;">No symbols found</td></tr>';
+                return;
+            }
+            
+            symbols.forEach(sym => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td style="font-family: monospace;">${sym.name}</td>
+                    <td><span class="token-type">${sym.type}</span></td>
+                    <td>${sym.line}</td>
+                `;
+            });
+        }
+
+        function updateIRTable(instructions) {
+            const tbody = document.querySelector('#ir-table tbody');
+            tbody.innerHTML = '';
+            
+            if (instructions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #718096;">No IR instructions</td></tr>';
+                return;
+            }
+            
+            instructions.forEach(instr => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${instr.line}</td>
+                    <td><span class="token-type">${instr.opcode}</span></td>
+                    <td style="font-family: monospace;">${instr.arg1 || '-'}</td>
+                    <td style="font-family: monospace;">${instr.arg2 || '-'}</td>
+                    <td style="font-family: monospace;">${instr.result || '-'}</td>
+                `;
+            });
+        }
+
+        function updateFilesSection(result) {
+            const container = document.getElementById('files-content');
+            let html = '';
+            
+            if (result.dockerfile) {
+                html += `
+                    <div class="summary-box" style="margin-bottom: 15px;">
+                        <h3>📦 Dockerfile</h3>
+                        <pre style="background: #f7fafc; padding: 10px; border-radius: 5px; margin-top: 10px; overflow-x: auto;">${result.dockerfile}</pre>
+                    </div>
+                `;
+            }
+            
+            if (result.requirements) {
+                html += `
+                    <div class="summary-box" style="margin-bottom: 15px;">
+                        <h3>📋 requirements.txt</h3>
+                        <pre style="background: #f7fafc; padding: 10px; border-radius: 5px; margin-top: 10px; overflow-x: auto;">${result.requirements}</pre>
+                    </div>
+                `;
+            }
+            
+            if (!result.dockerfile && !result.requirements) {
+                html = '<p style="color: #718096; text-align: center; padding: 20px;">No additional files generated (add "deploy docker;" to generate Docker files)</p>';
+            }
+            
+            container.innerHTML = html;
+        }
+
+        // Check connection on page load
+        window.onload = () => {
+            checkConnection();
+            // Recheck every 5 seconds
+            setInterval(checkConnection, 5000);
+        };
+    </script>
+</body>
+</html>
