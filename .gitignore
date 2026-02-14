@@ -1,0 +1,28 @@
+# Compiled binaries
+mldsl_compiler
+mldsl
+*.o
+
+# Generated C files
+lex.yy.c
+ml_dsl.tab.c
+ml_dsl.tab.h
+ml_dsl.output
+
+# Generated ML pipeline artifacts
+output.py
+Dockerfile
+requirements.txt
+model_metadata.json
+*.pkl
+*.png
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Backups
+backup_*/
+*.bak
+*~

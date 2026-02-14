@@ -28,15 +28,14 @@ void generate_python_code(PipelineConfig *config, IRCode *ir, FILE *output) {
         // ✅ Only output if explicitly set
         if (config->test_size_set) {
             fprintf(output, "TEST_SIZE = %.2f\n", config->test_size);
-        } else if (config->train || config->evaluate) {
-            // Comment showing default will be used
-            fprintf(output, "# TEST_SIZE = None  # using sklearn default\n");
+        } else if (config->train || config->evaluate || config->cross_validate) {
+            fprintf(output, "TEST_SIZE = None  # using sklearn default\n");
         }
         
         if (config->random_state_set) {
             fprintf(output, "RANDOM_STATE = %d\n", config->random_state);
-        } else if (config->train || config->evaluate) {
-            fprintf(output, "# RANDOM_STATE = None  # using sklearn default\n");
+        } else if (config->train || config->evaluate || config->cross_validate || config->compare_models) {
+            fprintf(output, "RANDOM_STATE = None  # using sklearn default\n");
         }
         
         fprintf(output, "\n");
@@ -119,10 +118,15 @@ void generate_imports(PipelineConfig *config, FILE *output) {
         
         // Always import all metrics if we're showing multiple or doing comparison
         if (config->compare_models || config->generate_visualizations) {
-            fprintf(output, ", accuracy_score, precision_score, recall_score, f1_score");
+            if (strcmp(metric_import, "accuracy_score") != 0) fprintf(output, ", accuracy_score");
+            if (strcmp(metric_import, "precision_score") != 0) fprintf(output, ", precision_score");
+            if (strcmp(metric_import, "recall_score") != 0) fprintf(output, ", recall_score");
+            if (strcmp(metric_import, "f1_score") != 0) fprintf(output, ", f1_score");
         } else {
             // Import all metrics for comprehensive evaluation
-            fprintf(output, ", precision_score, recall_score, f1_score");
+            if (strcmp(metric_import, "precision_score") != 0) fprintf(output, ", precision_score");
+            if (strcmp(metric_import, "recall_score") != 0) fprintf(output, ", recall_score");
+            if (strcmp(metric_import, "f1_score") != 0) fprintf(output, ", f1_score");
         }
         fprintf(output, "\n");
     }
